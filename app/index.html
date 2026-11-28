@@ -1,26 +1,66 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Black Friday Deal Finder — 32 real deals, checked 28 Nov 2026</title>
-<meta name="description" content="A Black Friday and Cyber Monday deal finder. 32 real deals from Amazon, Best Buy, Target, Costco, Kohl's and the Google Store, each with the sale price, the usual price, a store link and the time the price was checked.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e5a4e'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Arial' font-weight='bold' fill='%23e8912d' text-anchor='middle'%3E%25%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
-<script type="module" src="main.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Black Friday Deal Finder — Real Deals, Checked Prices</title>
+  <meta name="description" content="A Black Friday and Cyber Monday deal finder. Every deal was checked at its store: sale price, usual price, discount and the time the price was verified.">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 </head>
 <body>
-<header class="site-head">
-  <div class="head-inner">
-    <p class="eyebrow">Black Friday &amp; Cyber Monday 2026</p>
-    <h1><a href="#/">Deal Finder</a></h1>
-    <p class="tagline">Real deals, checked this morning. Every price has a store, a usual price and a check time — nothing invented.</p>
-  </div>
-  <img class="hero" src="img/hero.jpg" alt="Shopping bags, gift boxes, headphones, a smart speaker, a robot vacuum and a game controller with price tags" width="2352" height="1008">
-</header>
-<main id="app"></main>
-<footer class="site-foot">
-  <p>All 32 prices were checked on 28 November 2026 (07:10 UTC) against the deal roundups named on each deal page. Prices move fast on Black Friday — re-check the store page before you buy. This site makes no network requests of its own; store links open the retailer's site in a new tab.</p>
-</footer>
+  <header class="hero">
+    <img class="hero-img" src="./img/hero.jpg" alt="Black Friday sale">
+    <div class="hero-inner">
+      <p class="kicker">Black Friday · Cyber Monday</p>
+      <h1>Black Friday Deal Finder</h1>
+      <p class="lede">Real deals, checked at the store. Every card shows the sale price, the usual price, the discount, and the exact time the price was verified — plus an honest call on whether it is really a deal.</p>
+      <p class="counts" id="counts"></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="controls" id="controls" aria-label="Find deals">
+      <div class="control-row">
+        <label class="search">
+          <span class="sr-only">Search deals</span>
+          <input id="q" type="search" placeholder="Search by product name…" autocomplete="off">
+        </label>
+        <label class="pick">
+          <span>Store</span>
+          <select id="store"></select>
+        </label>
+        <label class="pick">
+          <span>Discount</span>
+          <select id="minpct">
+            <option value="0">Any discount</option>
+            <option value="30">30% off or more</option>
+            <option value="50">50% off or more</option>
+          </select>
+        </label>
+        <label class="pick">
+          <span>Sort by</span>
+          <select id="sort">
+            <option value="pct">Biggest discount</option>
+            <option value="save">Most money saved</option>
+            <option value="price">Lowest price</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </label>
+      </div>
+      <div class="chips" id="cats" role="group" aria-label="Category"></div>
+    </section>
+
+    <p class="result-line" id="resultline" aria-live="polite"></p>
+    <section id="board" class="board" aria-live="polite"></section>
+    <section id="detail" class="detail" hidden></section>
+    <p class="empty" id="empty" hidden>No deals match that search. Try a different word, or clear a filter.</p>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Prices were checked one by one at each store; the check time on every card is when that price was read. Prices can change — the store page is the final word.</p>
+  </footer>
+
+  <script type="module" src="./main.js"></script>
 </body>
 </html>

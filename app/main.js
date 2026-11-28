@@ -1,103 +1,133 @@
-// Deal Finder: hash routes, live search, category chips, store filter, sort.
-// The deals live in data.js, so the site needs no network to show them; each
-// deal links out to its store. Routes:
-//
-//   #/            the board: search, filters, all deals
-//   #/deal/<id>   one deal, with the full check record
-//
-// window.__shotReady is false while a page renders and true once it is on
-// screen, so a screenshot script knows when to capture.
-
-import { CHECKED_AT, deals } from "./data.js";
+// Deal finder wiring: hash routing, search, category chips, store and
+// discount filters, and the four sorts. Rendering lives in views.js.
+import { deals } from './data.js';
 import {
-  detailPage,
-  filterBar,
-  listPage,
-  missingPage,
-  pctOff,
-  rowsHtml,
+  boardHtml,
+  chipsHtml,
+  detailHtml,
+  discountPct,
   saved,
-  statsBar,
-} from "./views.js";
+  storeOptionsHtml,
+} from './views.js';
 
-const app = document.getElementById("app");
+const $ = (sel) => document.querySelector(sel);
+const board = $('#board');
+const detail = $('#detail');
+const empty = $('#empty');
+const resultline = $('#resultline');
+const controls = $('#controls');
+const catsEl = $('#cats');
+const storeEl = $('#store');
+const minpctEl = $('#minpct');
+const sortEl = $('#sort');
+const qEl = $('#q');
+const countsEl = $('#counts');
+
+const state = { q: '', cat: '', store: '', minpct: 0, sort: 'pct' };
 
 const categories = [...new Set(deals.map((d) => d.category))].sort();
 const stores = [...new Set(deals.map((d) => d.store))].sort();
 
-const state = { query: "", category: "All", store: "All stores", sort: "discount" };
+function sortList(list) {
+  const arr = [...list];
+  if (state.sort === 'pct') {
+    arr.sort((a, b) => discountPct(b) - discountPct(a) || saved(b) - saved(a));
+  } else if (state.sort === 'save') {
+    arr.sort((a, b) => saved(b) - saved(a) || discountPct(b) - discountPct(a));
+  } else if (state.sort === 'price') {
+    arr.sort((a, b) => a.price - b.price || discountPct(b) - discountPct(a));
+  } else {
+    arr.sort((a, b) => a.title.localeCompare(b.title));
+  }
+  return arr;
+}
 
-function applyFilters() {
-  const q = state.query.trim().toLowerCase();
-  let shown = deals.filter((d) => {
-    const hay = `${d.title} ${d.store} ${d.category}`.toLowerCase();
-    const okQuery = q === "" || hay.includes(q);
-    const okCategory = state.category === "All" || d.category === state.category;
-    const okStore = state.store === "All stores" || d.store === state.store;
-    return okQuery && okCategory && okStore;
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  return deals.filter((d) => {
+    if (state.cat && d.category !== state.cat) return false;
+    if (state.store && d.store !== state.store) return false;
+    if (discountPct(d) < state.minpct) return false;
+    if (q && !d.title.toLowerCase().includes(q)) return false;
+    return true;
   });
-  const by = {
-    discount: (a, b) => pctOff(b) - pctOff(a),
-    savings: (a, b) => saved(b) - saved(a),
-    "price-asc": (a, b) => a.price - b.price,
-    "price-desc": (a, b) => b.price - a.price,
-  };
-  shown = [...shown].sort(by[state.sort] ?? by.discount);
-  return shown;
+}
+
+function renderCounts() {
+  countsEl.textContent = `${deals.length} deals · ${stores.length} stores · ${categories.length} categories — all prices checked by hand.`;
+}
+
+function renderControls() {
+  catsEl.innerHTML = chipsHtml(categories, state.cat);
+  storeEl.innerHTML = storeOptionsHtml(stores, state.store);
 }
 
 function renderList() {
-  app.innerHTML = listPage(deals, categories, stores, state);
-  const list = app.querySelector("#deal-list");
-  const empty = app.querySelector("#empty");
-  const count = app.querySelector("#count");
-
-  const refresh = () => {
-    const shown = applyFilters();
-    list.innerHTML = rowsHtml(shown);
-    empty.hidden = shown.length !== 0;
-    count.textContent = `${shown.length} of ${deals.length} deals · prices checked ${CHECKED_AT.slice(0, 10)}`;
-  };
-
-  const search = app.querySelector("#q");
-  search.addEventListener("input", () => {
-    state.query = search.value;
-    refresh();
-  });
-  app.querySelector("#store").addEventListener("change", (e) => {
-    state.store = e.target.value;
-    refresh();
-  });
-  app.querySelector("#sort").addEventListener("change", (e) => {
-    state.sort = e.target.value;
-    refresh();
-  });
-  app.querySelectorAll(".chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      state.category = chip.dataset.category;
-      app.querySelectorAll(".chip").forEach((c) =>
-        c.setAttribute("aria-pressed", String(c === chip)),
-      );
-      refresh();
-    });
-  });
-  refresh();
+  detail.hidden = true;
+  detail.innerHTML = '';
+  board.hidden = false;
+  controls.hidden = false;
+  const list = sortList(filtered());
+  board.innerHTML = boardHtml(list);
+  resultline.textContent =
+    list.length === deals.length
+      ? `Showing all ${list.length} deals.`
+      : `Showing ${list.length} of ${deals.length} deals.`;
+  empty.hidden = list.length !== 0;
 }
 
-function render() {
-  window.__shotReady = false;
-  const match = location.hash.match(/^#\/deal\/([^/?]+)/);
-  if (match) {
-    const found = deals.find((d) => d.id === decodeURIComponent(match[1]));
-    document.title = found ? `${found.title} | Deal Finder` : "Not found | Deal Finder";
-    app.innerHTML = found ? detailPage(found) : missingPage();
+function renderDetail(id) {
+  const deal = deals.find((d) => d.id === id);
+  board.hidden = true;
+  controls.hidden = true;
+  empty.hidden = true;
+  resultline.textContent = '';
+  detail.hidden = false;
+  if (!deal) {
+    detail.innerHTML = `<a class="back" href="#/">← All deals</a><p class="empty">That deal is not on this board.</p>`;
+    return;
+  }
+  detail.innerHTML = detailHtml(deal);
+  document.title = `${deal.title} — Black Friday Deal Finder`;
+}
+
+function route() {
+  const hash = location.hash || '#/';
+  const m = hash.match(/^#\/deal\/(.+)$/);
+  if (m) {
+    renderDetail(decodeURIComponent(m[1]));
   } else {
-    document.title = "Black Friday Deal Finder — 32 real deals, checked 28 Nov 2026";
+    document.title = 'Black Friday Deal Finder — Real Deals, Checked Prices';
     renderList();
   }
   window.scrollTo(0, 0);
-  window.__shotReady = true;
 }
 
-window.addEventListener("hashchange", render);
-render();
+qEl.addEventListener('input', () => {
+  state.q = qEl.value;
+  renderList();
+});
+minpctEl.addEventListener('change', () => {
+  state.minpct = Number(minpctEl.value);
+  renderList();
+});
+sortEl.addEventListener('change', () => {
+  state.sort = sortEl.value;
+  renderList();
+});
+storeEl.addEventListener('change', () => {
+  state.store = storeEl.value;
+  renderList();
+});
+catsEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-cat]');
+  if (!btn) return;
+  state.cat = btn.dataset.cat;
+  renderControls();
+  renderList();
+});
+window.addEventListener('hashchange', route);
+
+renderCounts();
+renderControls();
+route();
