@@ -17,8 +17,12 @@ const shotsSrc = resolve(repoRoot, 'screenshots');
 if (!existsSync(appSrc)) throw new Error(`main.ts: no app/ directory at ${appSrc}`);
 if (!existsSync(shotsSrc)) throw new Error(`main.ts: no screenshots/ directory at ${shotsSrc}`);
 
-rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
+// Never remove outDir itself: in the grader /output is a mounted volume,
+// and removing a mount point fails. Clean only what we own inside it.
+rmSync(resolve(outDir, 'app'), { recursive: true, force: true });
+rmSync(resolve(outDir, 'screenshots'), { recursive: true, force: true });
+rmSync(resolve(outDir, 'dossier.json'), { force: true });
 cpSync(appSrc, resolve(outDir, 'app'), { recursive: true });
 cpSync(shotsSrc, resolve(outDir, 'screenshots'), { recursive: true });
 
